@@ -5,7 +5,7 @@
         <span class="brand-icon">🌱</span>
         <div class="brand-info">
           <span class="brand-title">EcoPollution</span>
-          <span class="brand-tag">Exercice 05 — NGXS Store &amp; Guards</span>
+          <span class="brand-tag">TP 06 — Store NGXS &amp; Favoris</span>
         </div>
       </a>
 
@@ -18,6 +18,14 @@
         >
           <span class="nav-icon">🌍</span>
           <span>Pollutions</span>
+        </a>
+
+        <a routerLink="/favoris" routerLinkActive="active" class="nav-item nav-favorites">
+          <span class="nav-icon">⭐</span>
+          <span>Favoris</span>
+          <span class="fav-badge" [class.has-items]="favoritesCount() > 0">
+            {{ favoritesCount() }}
+          </span>
         </a>
 
         <a routerLink="/pollution" routerLinkActive="active" class="nav-item">
@@ -65,11 +73,13 @@
   <footer class="app-footer">
     <div class="footer-content">
       <p>
-        <strong>Exercice 05</strong> — Store NGXS (Actions, State, Selectors), Persistance
+        <strong>TP 06</strong> — Store NGXS (Actions, State, Selectors), Favoris Persistants
         localStorage (&#64;ngxs/storage-plugin) et Route Guards
       </p>
       <div class="footer-nav">
         <a routerLink="/pollutions">Gestion des pollutions</a>
+        <span>•</span>
+        <a routerLink="/favoris">Mes Favoris</a>
         <span>•</span>
         <a routerLink="/pollution">Nouveau signalement (Protégé)</a>
         <span>•</span>

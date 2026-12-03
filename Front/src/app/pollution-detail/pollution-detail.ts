@@ -3,16 +3,20 @@ import {
   OnInit,
   inject,
   signal,
+  computed,
   ChangeDetectionStrategy,
   DestroyRef,
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { CommonModule } from '@angular/common';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
+import { Store } from '@ngxs/store';
 import { PollutionService } from '../services/pollution.service';
 import { Pollution } from '../models/pollution.model';
 import { PollutionLevelPipe } from '../pipes/pollution-level.pipe';
 import { HighlightPollutionDirective } from '../directives/highlight-pollution.directive';
+import { FavoritesState } from '../core/states/favorites/favorites.state';
+import { RemoveFavorite, ToggleFavorite } from '../core/states/favorites/favorites.actions';
 
 @Component({
   selector: 'app-pollution-detail',
@@ -26,11 +30,27 @@ export class PollutionDetail implements OnInit {
   private route = inject(ActivatedRoute);
   private router = inject(Router);
   private pollutionService = inject(PollutionService);
+  private store = inject(Store);
   private destroyRef = inject(DestroyRef);
+  private notificationTimer: ReturnType<typeof setTimeout> | null = null;
 
   pollution = signal<Pollution | null>(null);
   isLoading = signal<boolean>(true);
   errorMessage = signal<string | null>(null);
+  notification = signal<string | null>(null);
+  favoriteIds = this.store.selectSignal(FavoritesState.favoriteIds);
+  isCurrentFavorite = computed(() => {
+    const item = this.pollution();
+    return item ? this.favoriteIds().has(String(item.id)) : false;
+  });
+
+  constructor() {
+    this.destroyRef.onDestroy(() => {
+      if (this.notificationTimer !== null) {
+        clearTimeout(this.notificationTimer);
+      }
+    });
+  }
 
   ngOnInit(): void {
     if (this.route.paramMap) {
@@ -70,6 +90,27 @@ export class PollutionDetail implements OnInit {
     });
   }
 
+  toggleFavorite(item: Pollution): void {
+    const wasFav = this.isCurrentFavorite();
+    this.store.dispatch(new ToggleFavorite(item));
+    this.showNotification(
+      wasFav
+        ? `"${item.titre}" a été retiré de vos favoris.`
+        : `"${item.titre}" a été ajouté à vos favoris.`,
+    );
+  }
+
+  showNotification(msg: string): void {
+    if (this.notificationTimer !== null) {
+      clearTimeout(this.notificationTimer);
+    }
+    this.notification.set(msg);
+    this.notificationTimer = setTimeout(() => {
+      this.notification.set(null);
+      this.notificationTimer = null;
+    }, 3500);
+  }
+
   deleteCurrentPollution(): void {
     const item = this.pollution();
     if (!item) return;
@@ -77,6 +118,7 @@ export class PollutionDetail implements OnInit {
     if (confirm(`Êtes-vous sûr de vouloir supprimer la pollution "${item.titre}" ?`)) {
       this.pollutionService.deletePollution(item.id).subscribe({
         next: () => {
+          this.store.dispatch(new RemoveFavorite(item.id));
           this.router.navigate(['/pollutions']);
         },
         error: (err) => {

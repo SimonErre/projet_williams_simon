@@ -6,6 +6,7 @@ import { AuthState } from './states/auth.state';
 import { Login as LoginAction, Logout } from './states/auth.actions';
 import { isSameUser } from './states/auth.utils';
 import { UserService } from './services/user.service';
+import { FavoritesState } from './core/states/favorites/favorites.state';
 
 @Component({
   selector: 'app-root',
@@ -24,6 +25,7 @@ export class App implements OnInit {
   readonly isAuthenticated = this.store.selectSignal(AuthState.isAuthenticated);
   readonly username = this.store.selectSignal(AuthState.username);
   readonly currentUser = this.store.selectSignal(AuthState.user);
+  readonly favoritesCount = this.store.selectSignal(FavoritesState.countFavorites);
 
   ngOnInit(): void {
     const activeProfile = this.currentUser();
