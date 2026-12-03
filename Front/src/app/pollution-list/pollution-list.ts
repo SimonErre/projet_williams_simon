@@ -2,10 +2,13 @@ import { Component, OnInit, inject, signal, computed, ChangeDetectionStrategy } 
 import { CommonModule } from '@angular/common';
 import { RouterLink } from '@angular/router';
 import { FormsModule } from '@angular/forms';
+import { Store } from '@ngxs/store';
 import { PollutionService } from '../services/pollution.service';
 import { Pollution } from '../models/pollution.model';
 import { PollutionLevelPipe } from '../pipes/pollution-level.pipe';
 import { HighlightPollutionDirective } from '../directives/highlight-pollution.directive';
+import { FavoritesState } from '../core/states/favorites/favorites.state';
+import { RemoveFavorite, ToggleFavorite } from '../core/states/favorites/favorites.actions';
 
 @Component({
   selector: 'app-pollution-list',
@@ -17,10 +20,12 @@ import { HighlightPollutionDirective } from '../directives/highlight-pollution.d
 })
 export class PollutionList implements OnInit {
   private pollutionService = inject(PollutionService);
+  private store = inject(Store);
   private pollutionLevelPipe = new PollutionLevelPipe();
 
   // Signaux réactifs pour l'état des données et des filtres
   pollutions = signal<Pollution[]>([]);
+  favoriteIds = this.store.selectSignal(FavoritesState.favoriteIds);
   searchQuery = signal<string>('');
   selectedType = signal<string>('');
   selectedLevel = signal<string>('');
@@ -88,11 +93,26 @@ export class PollutionList implements OnInit {
     });
   }
 
+  isFavorite(id: number): boolean {
+    return this.favoriteIds().has(String(id));
+  }
+
+  toggleFavorite(pollution: Pollution): void {
+    const wasFav = this.isFavorite(pollution.id);
+    this.store.dispatch(new ToggleFavorite(pollution));
+    this.showNotification(
+      wasFav
+        ? `"${pollution.titre}" a été retiré de vos favoris.`
+        : `"${pollution.titre}" a été ajouté à vos favoris.`,
+    );
+  }
+
   deletePollution(id: number, titre: string): void {
     if (confirm(`Confirmez-vous la suppression de la pollution "${titre}" ?`)) {
       this.pollutionService.deletePollution(id).subscribe({
         next: () => {
           this.pollutions.update((list) => list.filter((p) => p.id !== id));
+          this.store.dispatch(new RemoveFavorite(id));
           this.showNotification(`La pollution "${titre}" a été supprimée.`);
         },
         error: (err) => {

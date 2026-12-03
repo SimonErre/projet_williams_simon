@@ -5,7 +5,7 @@
   padding: 35px;
   background: white;
   border-radius: 20px;
-  box-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.1);
+  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.1);
   color: #333;
   box-sizing: border-box;
 }
@@ -37,13 +37,13 @@
 
 .header-section h2 {
   font-size: 2.2rem;
-  margin: 0 0 10px 0;
+  margin: 0 0 10px;
   color: #1e3c72;
 }
 
 .subtitle {
   color: #666;
-  margin: 0 0 25px 0;
+  margin: 0 0 25px;
   font-size: 1rem;
 }
 
@@ -69,7 +69,6 @@
   }
 }
 
-/* Barre de filtres */
 .filters-card {
   display: flex;
   gap: 20px;
@@ -133,7 +132,6 @@
   font-size: 1.1rem;
 }
 
-/* Grille des cartes */
 .pollutions-grid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
@@ -186,29 +184,28 @@
   display: flex;
   justify-content: space-between;
   align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
   margin-bottom: 12px;
 }
 
-.type-badge {
-  background: #f0f4ff;
-  color: #1e3c72;
-  font-size: 0.8rem;
-  font-weight: 700;
-  padding: 4px 10px;
-  border-radius: 20px;
-  text-transform: uppercase;
-}
-
+.type-badge,
 .level-badge {
   font-size: 0.8rem;
   font-weight: 700;
   padding: 4px 10px;
   border-radius: 20px;
+}
+
+.type-badge {
+  background: #f0f4ff;
+  color: #1e3c72;
+  text-transform: uppercase;
+}
+
+.level-badge {
   color: #111;
   border: 1px solid rgba(0, 0, 0, 0.15);
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
 }
 
 .date-badge {
@@ -217,7 +214,7 @@
 }
 
 .card-title {
-  margin: 0 0 10px 0;
+  margin: 0 0 10px;
   font-size: 1.25rem;
   font-weight: 600;
   color: #222;
@@ -226,14 +223,14 @@
 .card-location {
   color: #666;
   font-size: 0.9rem;
-  margin: 0 0 12px 0;
+  margin: 0 0 12px;
 }
 
 .card-description {
   color: #555;
   font-size: 0.9rem;
   line-height: 1.4;
-  margin: 0 0 20px 0;
+  margin: 0 0 20px;
   display: -webkit-box;
   -webkit-line-clamp: 3;
   -webkit-box-orient: vertical;
@@ -288,4 +285,26 @@
 .btn-delete:hover {
   background: #ff4757;
   color: white;
+}
+
+.btn-favorite {
+  background: #f8fafc;
+  color: #a0aec0;
+  border: 1px solid #e2e8f0;
+  border-radius: 50%;
+  width: 32px;
+  height: 32px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.15rem;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.btn-favorite:hover,
+.btn-favorite.is-favorite {
+  background: #fefcbf;
+  color: #d69e2e;
+  border-color: #ecc94b;
 }

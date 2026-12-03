@@ -49,6 +49,12 @@ export const routes: Routes = [
     loadComponent: () => import('./signup/signup').then((m) => m.Signup),
   },
 
+  // Mes Favoris (TP 06 — Chargement différé)
+  {
+    path: 'favoris',
+    loadComponent: () => import('./favorites/favorites').then((m) => m.Favorites),
+  },
+
   // Route Wildcard
   { path: '**', redirectTo: 'pollutions' },
 ];

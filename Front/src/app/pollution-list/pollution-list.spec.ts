@@ -1,14 +1,18 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
+import { provideStore, Store } from '@ngxs/store';
 import { of } from 'rxjs';
 import { PollutionList } from './pollution-list';
 import { PollutionService } from '../services/pollution.service';
 import { Pollution } from '../models/pollution.model';
+import { FavoritesState } from '../core/states/favorites/favorites.state';
+import { ClearFavorites } from '../core/states/favorites/favorites.actions';
 
 describe('PollutionList', () => {
   let component: PollutionList;
   let fixture: ComponentFixture<PollutionList>;
   let mockPollutionService: Partial<PollutionService>;
+  let store: Store;
 
   const dummyList: Pollution[] = [
     {
@@ -41,8 +45,15 @@ describe('PollutionList', () => {
 
     await TestBed.configureTestingModule({
       imports: [PollutionList],
-      providers: [provideRouter([]), { provide: PollutionService, useValue: mockPollutionService }],
+      providers: [
+        provideRouter([]),
+        provideStore([FavoritesState]),
+        { provide: PollutionService, useValue: mockPollutionService },
+      ],
     }).compileComponents();
+
+    store = TestBed.inject(Store);
+    store.dispatch(new ClearFavorites());
 
     fixture = TestBed.createComponent(PollutionList);
     component = fixture.componentInstance;
@@ -65,5 +76,17 @@ describe('PollutionList', () => {
     component.selectedType.set('Eau');
     expect(component.filteredPollutions().length).toBe(1);
     expect(component.filteredPollutions()[0].type).toBe('Eau');
+  });
+
+  it('devrait ajouter puis retirer une pollution des favoris via toggleFavorite', () => {
+    expect(component.isFavorite(1)).toBe(false);
+
+    component.toggleFavorite(dummyList[0]);
+    expect(component.isFavorite(1)).toBe(true);
+    expect(store.selectSnapshot(FavoritesState.countFavorites)).toBe(1);
+
+    component.toggleFavorite(dummyList[0]);
+    expect(component.isFavorite(1)).toBe(false);
+    expect(store.selectSnapshot(FavoritesState.countFavorites)).toBe(0);
   });
 });

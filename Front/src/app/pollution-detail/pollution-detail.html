@@ -3,6 +3,12 @@
     <a routerLink="/pollutions" class="back-link">← Retour à la liste</a>
   </div>
 
+  @if (notification()) {
+    <div class="notification-banner" role="status">
+      {{ notification() }}
+    </div>
+  }
+
   @if (isLoading()) {
     <div class="loading-state">
       <p>Chargement des détails...</p>
@@ -60,6 +66,15 @@
       }
 
       <div class="detail-actions">
+        <button
+          type="button"
+          (click)="toggleFavorite(item)"
+          class="btn-favorite"
+          [class.is-favorite]="isCurrentFavorite()"
+          [attr.aria-pressed]="isCurrentFavorite()"
+        >
+          {{ isCurrentFavorite() ? '★ Retirer des favoris' : '☆ Ajouter aux favoris' }}
+        </button>
         <a [routerLink]="['/pollutions/edit', item.id]" class="btn-edit"> ✏️ Modifier </a>
         <button type="button" (click)="deleteCurrentPollution()" class="btn-delete">
           🗑️ Supprimer

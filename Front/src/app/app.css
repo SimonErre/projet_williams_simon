@@ -223,3 +223,28 @@
 .nav-item.nav-btn-login:hover {
   background: linear-gradient(135deg, #2a5298 0%, #1e3c72 100%);
 }
+
+.nav-favorites {
+  gap: 0.45rem;
+}
+
+.fav-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 20px;
+  height: 20px;
+  padding: 0 6px;
+  border-radius: 999px;
+  background: #e2e8f0;
+  color: #4a5568;
+  font-size: 0.75rem;
+  font-weight: 700;
+  line-height: 1;
+  transition: all 0.2s ease;
+}
+
+.fav-badge.has-items {
+  background: #ecc94b;
+  color: #744210;
+}

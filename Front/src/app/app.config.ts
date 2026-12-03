@@ -5,6 +5,7 @@ import { provideStore } from '@ngxs/store';
 import { withNgxsStoragePlugin } from '@ngxs/storage-plugin';
 import { mockBackendInterceptor } from './interceptors/mock-backend.interceptor';
 import { AuthState } from './states/auth.state';
+import { FavoritesState } from './core/states/favorites/favorites.state';
 
 import { routes } from './app.routes';
 import {
@@ -18,7 +19,7 @@ export const appConfig: ApplicationConfig = {
     provideBrowserGlobalErrorListeners(),
     provideRouter(routes),
     provideHttpClient(withInterceptors([mockBackendInterceptor])),
-    provideStore([AuthState], withNgxsStoragePlugin({ keys: ['auth'] })),
+    provideStore([AuthState, FavoritesState], withNgxsStoragePlugin({ keys: ['auth', 'favorites'] })),
     provideClientHydration(withEventReplay(), withNoIncrementalHydration()),
   ],
 };
