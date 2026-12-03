@@ -243,3 +243,20 @@
   color: white;
   border-color: #e53e3e;
 }
+
+.current-user-card {
+  border-color: #48bb78;
+  background: #f0fff4;
+}
+
+.current-user-badge {
+  display: inline-block;
+  margin-left: 0.4rem;
+  padding: 0.1rem 0.45rem;
+  font-size: 0.7rem;
+  font-weight: 700;
+  color: #22543d;
+  background: #c6f6d5;
+  border-radius: 999px;
+  vertical-align: middle;
+}

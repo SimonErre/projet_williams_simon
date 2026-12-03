@@ -1,9 +1,13 @@
 import { Component, OnInit, inject, signal, computed, ChangeDetectionStrategy } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { RouterLink } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
 import { FormsModule } from '@angular/forms';
+import { Store } from '@ngxs/store';
 import { UserService } from '../services/user.service';
 import { User } from '../models/user.model';
+import { AuthState } from '../states/auth.state';
+import { Logout } from '../states/auth.actions';
+import { isSameUser } from '../states/auth.utils';
 
 @Component({
   selector: 'app-user-list',
@@ -15,6 +19,10 @@ import { User } from '../models/user.model';
 })
 export class UserList implements OnInit {
   private userService = inject(UserService);
+  private store = inject(Store, { optional: true });
+  private router = inject(Router);
+
+  readonly currentUser = this.store ? this.store.selectSignal(AuthState.user) : signal(null);
 
   users = signal<User[]>([]);
   searchQuery = signal<string>('');
@@ -42,12 +50,22 @@ export class UserList implements OnInit {
     this.loadUsers();
   }
 
+  isCurrentUser(user: User): boolean {
+    return isSameUser(this.currentUser(), user);
+  }
+
   loadUsers(): void {
     this.isLoading.set(true);
     this.userService.getUsers().subscribe({
       next: (data) => {
         this.users.set(data);
         this.isLoading.set(false);
+
+        const activeProfile = this.currentUser();
+        if (this.store && activeProfile && !data.some((u) => isSameUser(activeProfile, u))) {
+          this.store.dispatch(new Logout());
+          this.router.navigate(['/login']);
+        }
       },
       error: (err) => {
         console.error('Erreur lors du chargement des utilisateurs', err);
@@ -57,10 +75,25 @@ export class UserList implements OnInit {
   }
 
   deleteUser(id: number, login: string): void {
-    if (confirm(`Confirmez-vous la suppression de l'utilisateur "${login}" ?`)) {
+    const targetUser = this.users().find((u) => u.id === id);
+    const activeProfile = this.currentUser();
+    const deletingCurrentUser = targetUser
+      ? isSameUser(activeProfile, targetUser)
+      : activeProfile?.id === id;
+
+    const confirmMessage = deletingCurrentUser
+      ? `Attention : vous êtes connecté avec le compte "${login}". Sa suppression entraînera votre déconnexion immédiate. Confirmer ?`
+      : `Confirmez-vous la suppression de l'utilisateur "${login}" ?`;
+
+    if (confirm(confirmMessage)) {
       this.userService.deleteUser(id).subscribe({
         next: () => {
           this.users.update((list) => list.filter((u) => u.id !== id));
+          if (deletingCurrentUser) {
+            this.store?.dispatch(new Logout());
+            this.router.navigate(['/login']);
+            return;
+          }
           this.showNotification(`L'utilisateur "${login}" a été supprimé.`);
         },
         error: (err) => {

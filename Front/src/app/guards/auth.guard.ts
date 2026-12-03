@@ -11,43 +11,41 @@ import {
   CanActivate,
   CanMatch,
 } from '@angular/router';
-import { Auth } from '../services/auth';
+import { Store } from '@ngxs/store';
+import { AuthState } from '../states/auth.state';
 
 /**
- * Guard fonctionnel canActivate pour sécuriser les routes (TP 05 / Séance 5).
- * Vérifie si l'utilisateur est connecté via AuthService.
- * S'il n'est pas connecté, il est redirigé proprement vers la page /login
- * avec l'URL demandée transmise en paramètre de requête (returnUrl).
+ * Guard fonctionnel canActivate pour sécuriser les routes (Exercice 05 - NGXS).
+ * Vérifie si l'utilisateur est connecté en lisant AuthState.isAuthenticated dans le Store NGXS.
+ * S'il n'est pas connecté, il est redirigé vers /login avec returnUrl.
  */
 export const authGuard: CanActivateFn = (
   _route: ActivatedRouteSnapshot,
   state: RouterStateSnapshot,
 ): boolean | UrlTree => {
-  const authService = inject(Auth);
+  const store = inject(Store);
   const router = inject(Router);
 
-  if (authService.isAuthenticated()) {
+  if (store.selectSnapshot(AuthState.isAuthenticated)) {
     return true;
   }
 
-  // Redirection propre vers /login avec conservation de l'URL cible
   return router.createUrlTree(['/login'], {
     queryParams: { returnUrl: state.url },
   });
 };
 
 /**
- * Guard fonctionnel canMatch (Séance 5 - Slide 11) :
- * Évalue la pertinence d'une route entière avant d'en charger le code ou le chunk différé.
+ * Guard fonctionnel canMatch lisant l'état d'authentification dans le Store NGXS.
  */
 export const canMatchAuthGuard: CanMatchFn = (
   _route: Route,
   segments: UrlSegment[],
 ): boolean | UrlTree => {
-  const authService = inject(Auth);
+  const store = inject(Store);
   const router = inject(Router);
 
-  if (authService.isAuthenticated()) {
+  if (store.selectSnapshot(AuthState.isAuthenticated)) {
     return true;
   }
 
@@ -58,17 +56,17 @@ export const canMatchAuthGuard: CanMatchFn = (
 };
 
 /**
- * Classe AuthGuard pour rétro-compatibilité éventuelle avec les déclarations par classe
+ * Classe AuthGuard lisant le Store NGXS.
  */
 @Injectable({
   providedIn: 'root',
 })
 export class AuthGuard implements CanActivate, CanMatch {
-  private authService = inject(Auth);
+  private store = inject(Store);
   private router = inject(Router);
 
   canActivate(_route: ActivatedRouteSnapshot, state: RouterStateSnapshot): boolean | UrlTree {
-    if (this.authService.isAuthenticated()) {
+    if (this.store.selectSnapshot(AuthState.isAuthenticated)) {
       return true;
     }
     return this.router.createUrlTree(['/login'], {
@@ -77,7 +75,7 @@ export class AuthGuard implements CanActivate, CanMatch {
   }
 
   canMatch(_route: Route, segments: UrlSegment[]): boolean | UrlTree {
-    if (this.authService.isAuthenticated()) {
+    if (this.store.selectSnapshot(AuthState.isAuthenticated)) {
       return true;
     }
     const targetPath = '/' + segments.map((s) => s.path).join('/');

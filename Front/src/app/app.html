@@ -5,7 +5,7 @@
         <span class="brand-icon">🌱</span>
         <div class="brand-info">
           <span class="brand-title">EcoPollution</span>
-          <span class="brand-tag">TP 05 — Routes, Guards & OnPush</span>
+          <span class="brand-tag">Exercice 05 — NGXS Store &amp; Guards</span>
         </div>
       </a>
 
@@ -30,15 +30,13 @@
           <span>Utilisateurs</span>
         </a>
 
-        @if (authService.isAuthenticated()) {
+        @if (isAuthenticated()) {
           <div
             class="user-badge"
-            title="Connecté en tant que {{ authService.currentUser()?.login }}"
+            title="Connecté en tant que {{ currentUser()?.email }} ({{ currentUser()?.role }})"
           >
             <span>👤</span>
-            <span
-              >{{ authService.currentUser()?.prenom }} {{ authService.currentUser()?.nom }}</span
-            >
+            <span>{{ username() }}</span>
           </div>
 
           <button type="button" (click)="logout()" class="btn-logout" title="Se déconnecter">
@@ -67,8 +65,8 @@
   <footer class="app-footer">
     <div class="footer-content">
       <p>
-        <strong>TP 05</strong> — Application Angular sécurisée avec Route Guards (canActivate,
-        canDeactivate, canMatch), Lazy Loading et ChangeDetectionStrategy.OnPush
+        <strong>Exercice 05</strong> — Store NGXS (Actions, State, Selectors), Persistance
+        localStorage (&#64;ngxs/storage-plugin) et Route Guards
       </p>
       <div class="footer-nav">
         <a routerLink="/pollutions">Gestion des pollutions</a>
@@ -77,7 +75,7 @@
         <span>•</span>
         <a routerLink="/users">Gestion des utilisateurs (Protégé)</a>
         <span>•</span>
-        @if (authService.isAuthenticated()) {
+        @if (isAuthenticated()) {
           <a (click)="logout()" style="cursor: pointer; color: #e53e3e">Déconnexion</a>
         } @else {
           <a routerLink="/login">Se connecter</a>

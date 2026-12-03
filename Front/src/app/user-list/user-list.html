@@ -48,13 +48,18 @@
     <!-- Grille des utilisateurs -->
     <div class="users-grid">
       @for (user of filteredUsers(); track user.id) {
-        <div class="user-card">
+        <div class="user-card" [class.current-user-card]="isCurrentUser(user)">
           <div class="user-avatar">
             {{ user.prenom.charAt(0).toUpperCase() }}{{ user.nom.charAt(0).toUpperCase() }}
           </div>
           <div class="user-info">
             <div class="user-header">
-              <h3 class="user-name">{{ user.prenom }} {{ user.nom }}</h3>
+              <h3 class="user-name">
+                {{ user.prenom }} {{ user.nom }}
+                @if (isCurrentUser(user)) {
+                  <span class="current-user-badge">Vous</span>
+                }
+              </h3>
               <span class="user-login">&#64;{{ user.login }}</span>
             </div>
             <p class="user-email">✉️ {{ user.email }}</p>
