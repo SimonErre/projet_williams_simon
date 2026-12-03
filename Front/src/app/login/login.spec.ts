@@ -1,33 +1,37 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { provideRouter, Router } from '@angular/router';
-import { of, throwError } from 'rxjs';
+import { provideRouter, ActivatedRoute, Router } from '@angular/router';
+import { provideStore, Store } from '@ngxs/store';
 import { Login } from './login';
-import { Auth } from '../services/auth';
+import { AuthState } from '../states/auth.state';
+import { Logout } from '../states/auth.actions';
 
-describe('Login Component (TP 05)', () => {
+describe('Login Component (Exercice 05 - NGXS)', () => {
   let component: Login;
   let fixture: ComponentFixture<Login>;
-  let mockAuthService: any;
+  let store: Store;
   let router: Router;
 
   beforeEach(async () => {
-    mockAuthService = {
-      login: () =>
-        of({
-          message: 'Connexion réussie !',
-          user: { id: 1, login: 'admin', nom: 'Admin', prenom: 'Super', email: 'admin@cnam.fr' },
-          token: 'mock-token',
-        }),
-    };
-
     await TestBed.configureTestingModule({
       imports: [Login],
-      providers: [provideRouter([]), { provide: Auth, useValue: mockAuthService }],
+      providers: [
+        provideRouter([]),
+        provideStore([AuthState]),
+        {
+          provide: ActivatedRoute,
+          useValue: {
+            snapshot: { queryParams: {} },
+          },
+        },
+      ],
     }).compileComponents();
+
+    store = TestBed.inject(Store);
+    router = TestBed.inject(Router);
+    store.dispatch(new Logout());
 
     fixture = TestBed.createComponent(Login);
     component = fixture.componentInstance;
-    router = TestBed.inject(Router);
     fixture.detectChanges();
   });
 
@@ -37,32 +41,82 @@ describe('Login Component (TP 05)', () => {
 
   it('devrait pré-remplir les champs avec fillDemoAccount', () => {
     component.fillDemoAccount('admin');
-    expect(component.login()).toBe('admin');
-    expect(component.password()).toBe('password123');
+    expect(component.nom()).toBe('Super Admin');
+    expect(component.email()).toBe('admin@cnam.fr');
+    expect(component.role()).toBe('Administrateur');
   });
 
-  it("devrait appeler authService.login et rediriger lors d'une soumission réussie", () => {
-    const navigateSpy = vi.spyOn(router, 'navigateByUrl');
-    component.login.set('admin');
-    component.password.set('password123');
+  it("devrait dispatcher l'action Login dans le store NGXS lors de onSubmit()", () => {
+    component.nom.set('Simon Erre');
+    component.email.set('simon@cnam.fr');
+    component.role.set('Développeur');
 
     component.onSubmit();
 
-    expect(navigateSpy).toHaveBeenCalledWith('/pollutions');
-    expect(component.isLoading()).toBe(false);
+    expect(component.isAuthenticated()).toBe(true);
+    expect(component.username()).toBe('Simon Erre');
+    expect(store.selectSnapshot(AuthState.user)).toEqual({
+      id: 1,
+      nom: 'Simon Erre',
+      email: 'simon@cnam.fr',
+      role: 'Développeur',
+    });
   });
 
-  it("devrait afficher un message d'erreur si la connexion échoue", () => {
-    mockAuthService.login = () =>
-      throwError(() => ({
-        error: { message: 'Identifiants invalides' },
-      }));
+  it("devrait afficher un message d'erreur si le nom ou l'email est vide", () => {
+    component.nom.set('');
+    component.email.set('');
 
-    component.login.set('wronguser');
-    component.password.set('wrongpass');
     component.onSubmit();
 
-    expect(component.errorMessage()).toBe('Identifiants invalides');
-    expect(component.isLoading()).toBe(false);
+    expect(component.errorMessage()).toBe('Veuillez saisir votre nom et votre email.');
+    expect(component.isAuthenticated()).toBe(false);
+  });
+
+  it("devrait dispatcher Logout et réinitialiser l'état lors de onLogout()", () => {
+    component.onQuickLogin({ nom: 'Alice Martin', email: 'alice@cnam.fr', role: 'Utilisateur' });
+    expect(component.isAuthenticated()).toBe(true);
+
+    component.onLogout();
+
+    expect(component.isAuthenticated()).toBe(false);
+    expect(component.username()).toBeNull();
+  });
+
+  it('devrait rediriger vers returnUrl après connexion si présent', () => {
+    const navigateSpy = vi.spyOn(router, 'navigateByUrl').mockResolvedValue(true);
+    (component as any).returnUrl = '/pollution';
+    (component as any).hasReturnUrl = true;
+
+    component.onQuickLogin({ nom: 'Simon Erre', email: 'simon@cnam.fr' });
+
+    expect(navigateSpy).toHaveBeenCalledWith('/pollution');
+  });
+
+  it("devrait refuser la connexion si la liste des utilisateurs est chargée et que l'utilisateur n'existe pas", () => {
+    component.existingUsers.set([
+      { id: 2, login: 'simon', nom: 'Erre', prenom: 'Simon', email: 'simon.erre@cnam.fr' },
+    ]);
+
+    component.fillDemoAccount('admin');
+    component.onSubmit();
+
+    expect(component.isAuthenticated()).toBe(false);
+    expect(component.errorMessage()).toBe(
+      "Impossible de se connecter : cet utilisateur n'existe pas ou a été supprimé.",
+    );
+  });
+
+  it("devrait résoudre l'ID réel de l'utilisateur lors d'une connexion valide avec liste chargée", () => {
+    component.existingUsers.set([
+      { id: 2, login: 'simon', nom: 'Erre', prenom: 'Simon', email: 'simon.erre@cnam.fr' },
+    ]);
+
+    component.fillDemoAccount('simon');
+    component.onSubmit();
+
+    expect(component.isAuthenticated()).toBe(true);
+    expect(store.selectSnapshot(AuthState.user)?.id).toBe(2);
+    expect(component.errorMessage()).toBeNull();
   });
 });

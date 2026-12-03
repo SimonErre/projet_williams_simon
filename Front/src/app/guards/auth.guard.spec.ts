@@ -1,34 +1,40 @@
 import { TestBed } from '@angular/core/testing';
-import { Router, ActivatedRouteSnapshot, RouterStateSnapshot, UrlTree } from '@angular/router';
-import { provideRouter } from '@angular/router';
+import {
+  Router,
+  ActivatedRouteSnapshot,
+  RouterStateSnapshot,
+  UrlTree,
+  provideRouter,
+} from '@angular/router';
+import { provideStore, Store } from '@ngxs/store';
 import { authGuard, canMatchAuthGuard, AuthGuard } from './auth.guard';
-import { Auth } from '../services/auth';
-import { provideHttpClient } from '@angular/common/http';
-import { provideHttpClientTesting } from '@angular/common/http/testing';
+import { AuthState } from '../states/auth.state';
+import { Login, Logout } from '../states/auth.actions';
 
-describe('AuthGuards (TP 05)', () => {
-  let authService: Auth;
+describe('AuthGuards (Exercice 05 - NGXS)', () => {
+  let store: Store;
   let router: Router;
 
   beforeEach(() => {
     TestBed.configureTestingModule({
-      providers: [provideRouter([]), provideHttpClient(), provideHttpClientTesting()],
+      providers: [provideRouter([]), provideStore([AuthState])],
     });
 
-    authService = TestBed.inject(Auth);
+    store = TestBed.inject(Store);
     router = TestBed.inject(Router);
-    authService.logout();
+    store.dispatch(new Logout());
   });
 
   describe('authGuard (CanActivate)', () => {
-    it("devrait autoriser l'accès si l'utilisateur est connecté", () => {
-      authService.currentUser.set({
-        id: 1,
-        login: 'admin',
-        nom: 'Admin',
-        prenom: 'Super',
-        email: 'admin@cnam.fr',
-      });
+    it("devrait autoriser l'accès si l'utilisateur est connecté dans le Store NGXS", () => {
+      store.dispatch(
+        new Login({
+          id: 1,
+          email: 'admin@cnam.fr',
+          nom: 'Super Admin',
+          role: 'Administrateur',
+        }),
+      );
 
       const mockRoute = {} as ActivatedRouteSnapshot;
       const mockState = { url: '/pollution' } as RouterStateSnapshot;
@@ -38,7 +44,7 @@ describe('AuthGuards (TP 05)', () => {
     });
 
     it('devrait bloquer et rediriger vers /login avec returnUrl si non connecté', () => {
-      authService.currentUser.set(null);
+      store.dispatch(new Logout());
 
       const mockRoute = {} as ActivatedRouteSnapshot;
       const mockState = { url: '/pollution' } as RouterStateSnapshot;
@@ -52,14 +58,15 @@ describe('AuthGuards (TP 05)', () => {
   });
 
   describe('canMatchAuthGuard (CanMatch)', () => {
-    it('devrait valider la correspondance de route si connecté', () => {
-      authService.currentUser.set({
-        id: 2,
-        login: 'simon',
-        nom: 'Erre',
-        prenom: 'Simon',
-        email: 'simon@cnam.fr',
-      });
+    it('devrait valider la correspondance de route si connecté dans le Store NGXS', () => {
+      store.dispatch(
+        new Login({
+          id: 2,
+          email: 'simon@cnam.fr',
+          nom: 'Simon Erre',
+          role: 'Développeur',
+        }),
+      );
 
       const result = TestBed.runInInjectionContext(() =>
         canMatchAuthGuard({} as any, [{ path: 'users' }] as any, {} as any),
@@ -68,7 +75,7 @@ describe('AuthGuards (TP 05)', () => {
     });
 
     it('devrait rediriger vers /login si non connecté', () => {
-      authService.currentUser.set(null);
+      store.dispatch(new Logout());
 
       const result = TestBed.runInInjectionContext(() =>
         canMatchAuthGuard({} as any, [{ path: 'users' }] as any, {} as any),
@@ -79,22 +86,23 @@ describe('AuthGuards (TP 05)', () => {
   });
 
   describe('AuthGuard (Classe)', () => {
-    it('devrait fonctionner de manière identique via la méthode canActivate', () => {
+    it('devrait fonctionner de manière identique via le Store NGXS', () => {
       const guard = TestBed.inject(AuthGuard);
       const mockRoute = {} as ActivatedRouteSnapshot;
       const mockState = { url: '/users' } as RouterStateSnapshot;
 
-      authService.currentUser.set(null);
+      store.dispatch(new Logout());
       const redirectTree = guard.canActivate(mockRoute, mockState);
       expect(redirectTree instanceof UrlTree).toBe(true);
 
-      authService.currentUser.set({
-        id: 1,
-        login: 'admin',
-        nom: 'Admin',
-        prenom: 'Super',
-        email: 'admin@cnam.fr',
-      });
+      store.dispatch(
+        new Login({
+          id: 1,
+          email: 'admin@cnam.fr',
+          nom: 'Super Admin',
+          role: 'Administrateur',
+        }),
+      );
       expect(guard.canActivate(mockRoute, mockState)).toBe(true);
     });
   });

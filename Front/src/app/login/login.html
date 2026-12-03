@@ -1,8 +1,8 @@
 <div class="login-container">
   <a routerLink="/pollutions" class="back-link">← Retour à l'accueil</a>
 
-  <h2>Connexion</h2>
-  <p class="subtitle">Accédez à votre espace sécurisé EcoPollution</p>
+  <h2>Connexion (NGXS)</h2>
+  <p class="subtitle">Authentification simulée avec Store NGXS &amp; Persistance localStorage</p>
 
   @if (redirectMessage()) {
     <div class="redirect-banner">
@@ -17,47 +17,84 @@
     </div>
   }
 
-  <form (ngSubmit)="onSubmit()" class="login-form">
-    <div class="form-group">
-      <label for="login">Identifiant :</label>
-      <input
-        type="text"
-        id="login"
-        name="login"
-        placeholder="Ex: admin, simon, alice"
-        [ngModel]="login()"
-        (ngModelChange)="login.set($event)"
-        required
-        autocomplete="username"
-      />
+  @if (isAuthenticated()) {
+    <div class="session-card">
+      <div class="session-header">
+        <span class="session-badge">✅ Session NGXS active</span>
+      </div>
+      <div class="session-details">
+        <p><strong>Nom :</strong> {{ username() }}</p>
+        <p><strong>Email :</strong> {{ currentUser()?.email }}</p>
+        <p><strong>Rôle :</strong> {{ currentUser()?.role }}</p>
+      </div>
+      <div class="session-actions">
+        <a routerLink="/pollution" class="btn-protected-link">➕ Accéder à /pollution (Protégé)</a>
+        <button type="button" (click)="onLogout()" class="btn-session-logout">
+          🚪 Déconnexion
+        </button>
+      </div>
     </div>
+  } @else {
+    <form (ngSubmit)="onSubmit()" class="login-form">
+      <div class="form-group">
+        <label for="nom">Nom complet :</label>
+        <input
+          type="text"
+          id="nom"
+          name="nom"
+          placeholder="Ex: Simon Erre"
+          [ngModel]="nom()"
+          (ngModelChange)="nom.set($event)"
+          required
+        />
+      </div>
 
-    <div class="form-group">
-      <label for="password">Mot de passe :</label>
-      <input
-        type="password"
-        id="password"
-        name="password"
-        placeholder="Votre mot de passe"
-        [ngModel]="password()"
-        (ngModelChange)="password.set($event)"
-        autocomplete="current-password"
-      />
+      <div class="form-group">
+        <label for="email">Adresse Email :</label>
+        <input
+          type="email"
+          id="email"
+          name="email"
+          placeholder="Ex: simon.erre@cnam.fr"
+          [ngModel]="email()"
+          (ngModelChange)="email.set($event)"
+          required
+        />
+      </div>
+
+      <div class="form-group">
+        <label for="role">Rôle simulé :</label>
+        <input
+          type="text"
+          id="role"
+          name="role"
+          placeholder="Ex: Administrateur"
+          [ngModel]="role()"
+          (ngModelChange)="role.set($event)"
+        />
+      </div>
+
+      <button type="submit" [disabled]="!nom().trim() || !email().trim()" class="btn-submit">
+        🔑 Se connecter
+      </button>
+    </form>
+
+    <div class="demo-section">
+      <p class="demo-title">⚡ Profils simulés rapides (NGXS) :</p>
+      <div class="demo-buttons">
+        <button type="button" (click)="fillDemoAccount('admin')" class="btn-demo">👤 admin</button>
+        <button type="button" (click)="fillDemoAccount('simon')" class="btn-demo">👤 simon</button>
+        <button type="button" (click)="fillDemoAccount('alice')" class="btn-demo">👤 alice</button>
+      </div>
+      <button
+        type="button"
+        (click)="onQuickLogin()"
+        class="btn-quick-connect"
+      >
+        🚀 Connexion directe avec le profil actuel
+      </button>
     </div>
-
-    <button type="submit" [disabled]="isLoading() || !login().trim()" class="btn-submit">
-      {{ isLoading() ? 'Connexion en cours...' : 'Se connecter' }}
-    </button>
-  </form>
-
-  <div class="demo-section">
-    <p class="demo-title">⚡ Comptes de test rapides (TP 04 / TP 05) :</p>
-    <div class="demo-buttons">
-      <button type="button" (click)="fillDemoAccount('admin')" class="btn-demo">👤 admin</button>
-      <button type="button" (click)="fillDemoAccount('simon')" class="btn-demo">👤 simon</button>
-      <button type="button" (click)="fillDemoAccount('alice')" class="btn-demo">👤 alice</button>
-    </div>
-  </div>
+  }
 
   <div class="signup-prompt">
     <p>Pas encore de compte ?</p>
